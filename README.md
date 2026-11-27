@@ -133,13 +133,4 @@ redistribute the data.
 - **Earlier scaffold.** The Stanford-MOOC forum scaffolding used in an earlier draft is not part
   of this package; the ACT-MOOC pipeline above is what the current manuscript reports.
 
-## Citation
 
-```
-@inproceedings{zhang2026adaptutor,
-  title     = {AdapTutor: An Evolving Dual-Agent Framework for Timely Support in Educational Forums},
-  author    = {Zhang, Y. and others},
-  booktitle = {Proceedings of the International Conference on Artificial Intelligence in Education (AIED)},
-  year      = {2026}
-}
-```
