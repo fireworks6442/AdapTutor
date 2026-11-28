@@ -1,4 +1,4 @@
-"""Regenerate the two result figures (Fig. 3 and Fig. 4) from results/results.json."""
+"""Regenerate the two results figures from the ACT-MOOC reproduction run."""
 
 import json
 import os
@@ -35,7 +35,7 @@ def tidy(ax):
     ax.grid(alpha=0.25, lw=0.4, color=GREY)
 
 
-# ---------------------------------------------------------------- figure 3
+# ---------------------------------------------------------------- figure 1
 t = res["template"]
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(4.6, 1.5),
                                gridspec_kw={"width_ratios": [1.0, 1.15]})
@@ -43,10 +43,10 @@ fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(4.6, 1.5),
 h = t["history"]
 ax1.plot(range(1, len(h) + 1), h, color=ORANGE, lw=1.5, marker="o", ms=2.8,
          label="learned Q-policy")
-ax1.axhline(t["static"]["mean_quality"], color=DARK, ls="--", lw=0.9,
-            label="best fixed template")
-ax1.axhline(t["last"]["mean_quality"], color=GREY, ls=":", lw=0.9,
-            label="worst fixed template")
+ax1.axhline(t["leanest"]["mean_quality"], color=DARK, ls="--", lw=0.9,
+            label="leanest fixed")
+ax1.axhline(t["fixed_best_band"]["mean_quality"], color=GREY, ls=":", lw=0.9,
+            label="best fixed per band")
 ax1.set_xlabel("training epoch")
 ax1.set_xticks([1, 3, 5, 7, 9, 11])
 ax1.set_ylabel("mean rubric quality")
@@ -55,31 +55,35 @@ ax1.set_title("(a) policy evolution", fontsize=8)
 ax1.legend(frameon=False, fontsize=6.2, loc="lower right")
 tidy(ax1)
 
-names = ["QL+IL\n(ours)", "QL", "pace", "guide", "rand", "best", "worst"]
+names = ["QL+IL\n(ours)", "QL", "pace", "guide", "rand", "band", "cell"]
 means = [t["proposed"]["mean_quality"], t["rl_only"]["mean_quality"],
          t["rules"]["pace"]["mean_quality"], t["rules"]["guideline"]["mean_quality"],
-         t["rules"]["random"]["mean_quality"], t["static"]["mean_quality"],
-         t["last"]["mean_quality"]]
+         t["rules"]["random"]["mean_quality"], t["fixed_best_band"]["mean_quality"],
+         t["fixed_best_cell"]["mean_quality"]]
 peaks = [t["proposed"]["peak_quality"], t["rl_only"]["peak_quality"],
          t["rules"]["pace"]["peak_quality"], t["rules"]["guideline"]["peak_quality"],
-         t["rules"]["random"]["peak_quality"], t["static"]["peak_quality"],
-         t["last"]["peak_quality"]]
+         t["rules"]["random"]["peak_quality"], t["fixed_best_band"]["peak_quality"],
+         t["fixed_best_cell"]["peak_quality"]]
 x = np.arange(len(names))
 ax2.bar(x - 0.19, means, width=0.36, color=ORANGE, label="mean")
 ax2.bar(x + 0.19, peaks, width=0.36, color=LIGHT, label="peak")
 ax2.set_xticks(x)
 ax2.set_xticklabels(names, fontsize=5.6)
-ax2.set_ylim(0.50, 0.95)
+ax2.set_ylim(0.50, 1.02)
 ax2.set_ylabel("rubric quality")
 ax2.set_title("(b) selector comparison", fontsize=8)
 ax2.legend(frameon=False, fontsize=6.2, ncol=2, loc="upper right")
 tidy(ax2)
 
+for ax in (ax1, ax2):
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+
 fig.tight_layout(pad=0.4)
 fig.savefig(os.path.join(HERE, "template_evolving.png"), dpi=300, bbox_inches="tight")
 fig.savefig(os.path.join(HERE, "template_evolving.pdf"), bbox_inches="tight")
 
-# ---------------------------------------------------------------- figure 4
+# ---------------------------------------------------------------- figure 2
 l = res["llm"]
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(4.6, 1.5),
                                gridspec_kw={"width_ratios": [1.0, 1.0]})
@@ -116,4 +120,4 @@ tidy(ax2)
 fig.tight_layout(pad=0.4)
 fig.savefig(os.path.join(HERE, "llm_evolving.png"), dpi=300, bbox_inches="tight")
 fig.savefig(os.path.join(HERE, "llm_evolving.pdf"), bbox_inches="tight")
-print("figures written to", HERE)
+print("figures written")

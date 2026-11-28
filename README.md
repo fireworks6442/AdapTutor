@@ -23,7 +23,7 @@ AdapTutor_reproduction/
 │   ├── results.json    # every metric, threshold, and per-decision row
 │   ├── llm_cache.json  # 488 cached prompt–genome pairs (lets you rerun offline, free)
 │   ├── summary.md
-│   └── tables/*.tex    # the five LaTeX tables
+│   └── tables/         # LaTeX tables, written on each run (git-ignored)
 └── figures/
     ├── make_figs.py    # regenerates the two result figures from results.json
     ├── template_evolving.png
@@ -39,7 +39,7 @@ learner), test base rate 1.20%, 60 case-controlled evaluation cases.
 |---|---|
 | Risk assessor (histogram boosting, 14 causal features) | AUC 0.778, PR-AUC 0.061, P@1% 0.136, F1 0.130, Acc 98.0%, threshold 0.85 |
 | Capacity bands | τ_L = 0.716, τ_H = 0.860, human escalation at 0.889 |
-| Template agent (QL + IL warm start) | 0.721 mean / 0.884 peak rubric quality; best fixed template 0.687; pace rule 0.710; guideline rule 0.700; random 0.624 |
+| Template agent (QL + IL warm start) | 0.721 mean / 0.884 peak rubric quality; leanest fixed template 0.687; richest fixed 0.578; best fixed per band 0.700; best fixed band×pace 0.721; pace rule 0.710; guideline rule 0.700; random 0.624 |
 | LLM agent (GA over gpt-4o-mini decoding) | 0.594 mean / 0.874 peak; random search 0.593/0.862; coarse grid 0.591/0.869; static genome 0.592/0.694 |
 | Routed system | 0.753 mean quality, 78.3% coverage, 21.7% escalation, 30/17/13 template/LLM/human |
 
@@ -104,8 +104,8 @@ python figures/make_figs.py
    test cohort, with escalation at the 99.5th percentile.
 4. **Template agent** (`actmooc.QPolicy`, `GUIDELINE`) — Q-learning over band × pace states
    with nine band-scoped templates, warm-started by behavioural cloning of the guideline;
-   compared with the pace rule, the guideline rule, uniform random selection and the best and
-   worst fixed templates.
+   compared with the pace rule, the guideline rule, uniform random selection and three fixed
+   assignments: leanest/richest template per band, best per band on train, best band×pace on train.
 5. **LLM agent** (`run_act.GeneticSearch`) — GA over `(temperature, max_tokens, top_p)` with
    population 5 over 3 generations, elitism, uniform crossover and 20% mutation; compared with
    equal-budget random search, a coarse grid and a static genome.

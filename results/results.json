@@ -20,7 +20,7 @@
     "llm_calls": 561,
     "llm_calls_new": 0,
     "llm_cache_hits": 561,
-    "elapsed_s": 164.3,
+    "elapsed_s": 75.8,
     "quality_note": "rubric proxy; no human reference replies in ACT-MOOC"
   },
   "assessor": {
@@ -120,13 +120,23 @@
       },
       "latency_s": 2e-05
     },
-    "static": {
+    "leanest": {
       "mean_quality": 0.6867402822971344,
       "peak_quality": 0.7202828337330358,
       "latency_s": 2e-05
     },
-    "last": {
+    "richest": {
       "mean_quality": 0.5775385775485674,
+      "peak_quality": 0.8839385658356067,
+      "latency_s": 2e-05
+    },
+    "fixed_best_band": {
+      "mean_quality": 0.700056955594708,
+      "peak_quality": 0.8229957170409365,
+      "latency_s": 2e-05
+    },
+    "fixed_best_cell": {
+      "mean_quality": 0.7211232328182443,
       "peak_quality": 0.8839385658356067,
       "latency_s": 2e-05
     },
@@ -205,13 +215,21 @@
           "high": 0.7202
         }
       },
-      "static": {
+      "leanest": {
         "mean_quality": 0.6373618788470936,
         "peak_quality": 0.7202828337330358
       },
-      "last": {
+      "richest": {
         "mean_quality": 0.6354992207815914,
         "peak_quality": 0.6839385658356067
+      },
+      "fixed_best_band": {
+        "mean_quality": 0.745112026069481,
+        "peak_quality": 0.8229957170409365
+      },
+      "oracle_cell": {
+        "mean_quality": 0.7547350478858689,
+        "peak_quality": 0.8229957170409365
       }
     }
   },
@@ -219,7 +237,7 @@
     "ga": {
       "mean_quality": 0.5944162710585216,
       "peak_quality": 0.8739045330118473,
-      "latency_s": 3.942499946181973e-05,
+      "latency_s": 7.976661436259747e-06,
       "by_band": {
         "low": 0.5525,
         "medium": 0.4807,
@@ -234,7 +252,7 @@
     "random": {
       "mean_quality": 0.5927018251560026,
       "peak_quality": 0.8617131700564362,
-      "latency_s": 2.0118348766118287e-05,
+      "latency_s": 8.49334173835814e-06,
       "by_band": {
         "low": 0.5729,
         "medium": 0.4827,
@@ -249,7 +267,7 @@
     "grid": {
       "mean_quality": 0.5907732288824626,
       "peak_quality": 0.8693278092201242,
-      "latency_s": 1.93900001856188e-05,
+      "latency_s": 9.82667940358321e-06,
       "by_band": {
         "low": 0.5496,
         "medium": 0.4806,
@@ -264,7 +282,7 @@
     "static": {
       "mean_quality": 0.5918402701480143,
       "peak_quality": 0.6943065707600913,
-      "latency_s": 2.1291667750726143e-05,
+      "latency_s": 6.2833287908385195e-06,
       "by_band": {
         "low": 0.5331,
         "medium": 0.4774,
@@ -287,7 +305,7 @@
       "mean_quality": 0.753254813136385,
       "coverage": 0.7833333333333333,
       "escalation_rate": 0.21666666666666667,
-      "latency_s": 9.679996098081272e-06
+      "latency_s": 2.6966697381188473e-06
     },
     "n_eval": 60,
     "always_template": {
@@ -302,7 +320,7 @@
     "always_llm": {
       "mean_quality": 0.5944162710585216,
       "peak_quality": 0.8739045330118473,
-      "latency_s": 3.942499946181973e-05,
+      "latency_s": 7.976661436259747e-06,
       "by_band": {
         "low": 0.5525,
         "medium": 0.4807,

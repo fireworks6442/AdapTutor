@@ -8,6 +8,7 @@ venv/
 # Experiment outputs produced by reruns
 results/rerun/
 results/mock/
+results/tables/
 build/
 *.log
 

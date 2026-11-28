@@ -130,12 +130,50 @@ class LLMClient:
         return text
 
 
-def fake_quality_baseline(recs, probs, tau_l, tau_h, which: str):
+def pace_of(rec) -> int:
+    """Pace bucket (0 slow, 1 medium, 2 fast) used by the rubric."""
+    return int(min(2, rec.feats[8]))
+
+
+def _score_fixed(idx: int, band: str, rec) -> float:
+    return intervention_quality(TEMPLATES[band][idx], band, pace_of(rec))
+
+
+def fixed_template_baseline(recs, probs, tau_l, tau_h, which: str = "leanest"):
+    """Rubric quality of a fixed-template policy; no generation call is made.
+
+    The policy this baseline stands for emits the same canned text for every
+    learner in a band, so scoring that text is equivalent to scoring its output,
+    while calling neither the template generator nor the LLM.
+    """
+    idx = 0 if which == "leanest" else -1
+    q = [_score_fixed(idx, band_of(p, tau_l, tau_h), r) for r, p in zip(recs, probs)]
+    return {"mean_quality": float(np.mean(q)), "peak_quality": float(np.max(q))}
+
+
+def choose_fixed_templates(recs, probs, tau_l, tau_h, cell: bool = False):
+    """Best fixed template per band (or per band x pace cell) on the given cases."""
+    groups = {}
+    for r, p in zip(recs, probs):
+        band = band_of(p, tau_l, tau_h)
+        groups.setdefault((band, pace_of(r)) if cell else (band, None), []).append(r)
+    choice = {}
+    for key, rs in groups.items():
+        scores = [float(np.mean([_score_fixed(i, key[0], r) for r in rs])) for i in range(3)]
+        choice[key] = int(np.argmax(scores))
+    return choice
+
+
+def apply_fixed_templates(choice, recs, probs, tau_l, tau_h, cell: bool = False):
+    """Quality of a fixed assignment, with band-level fallback for unseen cells."""
     q = []
     for r, p in zip(recs, probs):
         band = band_of(p, tau_l, tau_h)
-        text = TEMPLATES[band][0] if which == "static" else TEMPLATES[band][-1]
-        q.append(intervention_quality(text, band, int(min(2, r.feats[8]))))
+        if cell:
+            idx = choice.get((band, pace_of(r)), choice.get((band, None), 0))
+        else:
+            idx = choice.get((band, None), 0)
+        q.append(_score_fixed(idx, band, r))
     return {"mean_quality": float(np.mean(q)), "peak_quality": float(np.max(q))}
 
 
@@ -364,9 +402,13 @@ def main():
                                seed=args.seed, use_il=False)
     prop_t = evaluate_templates(policy, test_recs, p_te, tau_l, tau_h)
     rl_t = evaluate_templates(policy_rl, test_recs, p_te, tau_l, tau_h)
-    static_t = fake_quality_baseline(test_recs, p_te, tau_l, tau_h, "static")
-    last_t = fake_quality_baseline(test_recs, p_te, tau_l, tau_h, "last")
-    for m in (prop_t, rl_t, static_t, last_t):
+    leanest_t = fixed_template_baseline(test_recs, p_te, tau_l, tau_h, "leanest")
+    richest_t = fixed_template_baseline(test_recs, p_te, tau_l, tau_h, "richest")
+    band_choice = choose_fixed_templates(train_recs, p_tr, tau_l_tr, tau_h_tr)
+    cell_choice = choose_fixed_templates(train_recs, p_tr, tau_l_tr, tau_h_tr, cell=True)
+    band_fixed_t = apply_fixed_templates(band_choice, test_recs, p_te, tau_l, tau_h)
+    cell_fixed_t = apply_fixed_templates(cell_choice, test_recs, p_te, tau_l, tau_h, cell=True)
+    for m in (prop_t, rl_t, leanest_t, richest_t, band_fixed_t, cell_fixed_t):
         m["latency_s"] = 0.00002
 
     # Case-control evaluation: oversample the high/medium risk bands so the
@@ -391,8 +433,11 @@ def main():
     # LLM conditions are evaluated on.
     prop_t_ev = evaluate_templates(policy, ev_recs, ev_probs, tau_l, tau_h)
     rl_ev = evaluate_templates(policy_rl, ev_recs, ev_probs, tau_l, tau_h)
-    static_ev = fake_quality_baseline(ev_recs, ev_probs, tau_l, tau_h, "static")
-    last_ev = fake_quality_baseline(ev_recs, ev_probs, tau_l, tau_h, "last")
+    leanest_ev = fixed_template_baseline(ev_recs, ev_probs, tau_l, tau_h, "leanest")
+    richest_ev = fixed_template_baseline(ev_recs, ev_probs, tau_l, tau_h, "richest")
+    band_fixed_ev = apply_fixed_templates(band_choice, ev_recs, ev_probs, tau_l, tau_h)
+    oracle_choice = choose_fixed_templates(ev_recs, ev_probs, tau_l, tau_h, cell=True)
+    oracle_cell_ev = apply_fixed_templates(oracle_choice, ev_recs, ev_probs, tau_l, tau_h, cell=True)
     rule_t = {k: evaluate_rule(test_recs, p_te, tau_l, tau_h, k, args.seed)
               for k in ("guideline", "pace", "random")}
     rule_ev = {k: evaluate_rule(ev_recs, ev_probs, tau_l, tau_h, k, args.seed)
@@ -436,11 +481,15 @@ def main():
         },
         "assessor": assessor,
         "baselines": {"classifier": bl},
-        "template": {"proposed": prop_t, "rl_only": rl_t, "static": static_t,
-                     "last": last_t, "history": history, "history_rl": history_rl,
+        "template": {"proposed": prop_t, "rl_only": rl_t,
+                     "leanest": leanest_t, "richest": richest_t,
+                     "fixed_best_band": band_fixed_t, "fixed_best_cell": cell_fixed_t,
+                     "history": history, "history_rl": history_rl,
                      "rules": rule_t, "rules_eval": rule_ev,
                      "eval_subset": {"proposed": prop_t_ev, "rl_only": rl_ev,
-                                     "static": static_ev, "last": last_ev}},
+                                     "leanest": leanest_ev, "richest": richest_ev,
+                                     "fixed_best_band": band_fixed_ev,
+                                     "oracle_cell": oracle_cell_ev}},
         "llm": {"ga": ga_m, "random": rand_m, "grid": grid_m, "static": static_m,
                 "ga_history": ga_hist},
         "system": {"proposed": prop_sys, "n_eval": len(ev_recs),
@@ -498,8 +547,10 @@ Gradient-boosted assessor & {_pct(a['accuracy'])} & {_f(a['precision'])} & {_f(a
 \midrule
 Q-learning + imitation prior & {_f(t['proposed']['mean_quality'])} & {_f(t['proposed']['peak_quality'])}\\
 Q-learning only & {_f(t['rl_only']['mean_quality'])} & {_f(t['rl_only']['peak_quality'])}\\
-Static (first template) & {_f(t['static']['mean_quality'])} & {_f(t['static']['peak_quality'])}\\
-Static (last template) & {_f(t['last']['mean_quality'])} & {_f(t['last']['peak_quality'])}\\
+Leanest fixed template & {_f(t['leanest']['mean_quality'])} & {_f(t['leanest']['peak_quality'])}\\
+Richest fixed template & {_f(t['richest']['mean_quality'])} & {_f(t['richest']['peak_quality'])}\\
+Best fixed per band & {_f(t['fixed_best_band']['mean_quality'])} & {_f(t['fixed_best_band']['peak_quality'])}\\
+Best fixed band$\\times$pace (oracle) & {_f(t['fixed_best_cell']['mean_quality'])} & {_f(t['fixed_best_cell']['peak_quality'])}\\
 \bottomrule
 \end{{tabular}}
 \end{{table}}
@@ -548,7 +599,7 @@ Mean latency per decision (ms) & {1000 * s['latency_s']:.2f}\\
         rows = [
             ("Template", "Q-learning + imitation", t["proposed"]["mean_quality"]),
             ("Template", "Q-learning only", t["rl_only"]["mean_quality"]),
-            ("Template", "Static (first)", t["static"]["mean_quality"]),
+            ("Template", "Leanest fixed", t["leanest"]["mean_quality"]),
             ("LLM", "GA", l["ga"]["mean_quality"]),
             ("LLM", "Random search", l["random"]["mean_quality"]),
             ("LLM", "Grid search", l["grid"]["mean_quality"]),

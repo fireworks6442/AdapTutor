@@ -4,7 +4,7 @@
 - users split: train 59502 / val 15281 / test 11855 rows
 - LLM: api (gpt-4o-mini), calls 561
 - thresholds: tau_l 0.7156, tau_h 0.8600
-- elapsed: 164.3 s
+- elapsed: 75.8 s
 
 - assessor AUC 0.7779, F1 0.1304
 - template quality 0.7211
